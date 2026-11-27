@@ -24,6 +24,7 @@
 
 #include <botan/mem_ops.h>
 
+#include <AppKit/AppKit.h> // KPXCDBG
 #include <Foundation/Foundation.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <LocalAuthentication/LocalAuthentication.h>
@@ -234,6 +235,11 @@ bool TouchID::setKey(const QUuid& dbUuid, const QByteArray& passwordKey, const b
  */
 bool TouchID::setKey(const QUuid& dbUuid, const QByteArray& passwordKey)
 {
+#ifdef KPXC_TOUCHID_ADHOC_TEST
+    // TEST ONLY: ad-hoc signed builds cannot use the data protection keychain, keep the key in plain memory
+    m_encryptedMasterKeys.insert(dbUuid, passwordKey);
+    return true;
+#endif
     if (!setKey(dbUuid,passwordKey, false)) {
         debug("TouchID::setKey failed with error trying fallback method without TouchID flag");
         return setKey(dbUuid, passwordKey, true);
@@ -254,6 +260,40 @@ bool TouchID::getKey(const QUuid& dbUuid, QByteArray& passwordKey)
         debug("TouchID::getKey - No stored key found");
         return false;
     }
+
+#ifdef KPXC_TOUCHID_ADHOC_TEST
+    {
+        // TEST ONLY: show the system auth prompt via LAContext and block like SecItemCopyMatching does
+        static id spaceObserver = [[[NSWorkspace sharedWorkspace] notificationCenter] // KPXCDBG
+            addObserverForName:NSWorkspaceActiveSpaceDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification*) {
+                NSLog(@"KPXCDBG activeSpaceDidChange appActive=%d", [NSApp isActive]);
+            }];
+        Q_UNUSED(spaceObserver);
+        NSLog(@"KPXCDBG before evaluatePolicy appActive=%d keyWindow=%@ frontmost=%@ onActiveSpace=%d", [NSApp isActive], [NSApp keyWindow].title, // KPXCDBG
+              [[NSWorkspace sharedWorkspace] frontmostApplication].localizedName, [NSApp keyWindow].isOnActiveSpace);
+        LAContext* context = [[LAContext alloc] init];
+        dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+        __block BOOL ok = NO;
+        __block BOOL canceled = NO;
+        [context evaluatePolicy:LAPolicyDeviceOwnerAuthentication
+                localizedReason:QCoreApplication::translate("DatabaseOpenWidget", "authenticate to access the database")
+                                    .toNSString()
+                          reply:^(BOOL success, NSError* error) {
+                              NSLog(@"KPXCDBG evaluatePolicy reply success=%d", success);
+                              ok = success;
+                              canceled = error && (error.code == LAErrorUserCancel || error.code == LAErrorAppCancel
+                                                   || error.code == LAErrorSystemCancel);
+                              dispatch_semaphore_signal(sem);
+                          }];
+        dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
+        dispatch_release(sem);
+        [context release];
+        if (ok) {
+            passwordKey = m_encryptedMasterKeys[dbUuid];
+        }
+        return ok || canceled;
+    }
+#endif
 
     // query the KeyChain for the AES key
     CFMutableDictionaryRef query = makeDictionary();

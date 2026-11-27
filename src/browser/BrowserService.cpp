@@ -40,6 +40,7 @@
 #endif
 
 #include <QCheckBox>
+#include <QDateTime>
 #include <QCryptographicHash>
 #include <QHostAddress>
 #include <QInputDialog>
@@ -128,6 +129,7 @@ bool BrowserService::openDatabase(bool triggerUnlock)
         return true;
     }
 
+    qWarning("KPXCDBG %s openDatabase triggerUnlock=%d bringToFrontRequested=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), triggerUnlock, m_bringToFrontRequested); // KPXCDBG
     if (triggerUnlock && !m_bringToFrontRequested) {
         m_bringToFrontRequested = true;
         updateWindowState();
@@ -1692,6 +1694,7 @@ QSharedPointer<Database> BrowserService::selectedDatabase()
 
 void BrowserService::hideWindow() const
 {
+    qWarning("KPXCDBG %s hideWindow prevWindowState=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), int(m_prevWindowState)); // KPXCDBG
     if (m_prevWindowState == WindowState::Minimized) {
         getMainWindow()->showMinimized();
     } else {
@@ -1759,6 +1762,7 @@ void BrowserService::updateWindowState()
         m_prevWindowState = WindowState::Hidden;
     }
 #endif
+    qWarning("KPXCDBG %s updateWindowState prevWindowState=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), int(m_prevWindowState)); // KPXCDBG
 }
 
 void BrowserService::databaseLocked(DatabaseWidget* dbWidget)
@@ -1772,6 +1776,7 @@ void BrowserService::databaseLocked(DatabaseWidget* dbWidget)
 
 void BrowserService::databaseUnlocked(DatabaseWidget* dbWidget)
 {
+    qWarning("KPXCDBG %s databaseUnlocked bringToFrontRequested=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), m_bringToFrontRequested); // KPXCDBG
     if (dbWidget) {
         if (m_bringToFrontRequested) {
             m_bringToFrontRequested = false;
@@ -1800,6 +1805,7 @@ void BrowserService::activeDatabaseChanged(DatabaseWidget* dbWidget)
 
 void BrowserService::handleDatabaseUnlockDialogFinished(bool accepted, DatabaseWidget* dbWidget)
 {
+    qWarning("KPXCDBG %s unlockDialogFinished accepted=%d bringToFrontRequested=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), accepted, m_bringToFrontRequested); // KPXCDBG
     // User canceled the database open dialog
     if (dbWidget && !accepted && m_bringToFrontRequested) {
         m_bringToFrontRequested = false;

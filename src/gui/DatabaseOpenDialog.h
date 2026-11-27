@@ -65,6 +65,7 @@ public slots:
 
 protected:
     void showEvent(QShowEvent* event) override;
+    void changeEvent(QEvent* event) override; // KPXCDBG
 
 private:
     void closeEvent(QCloseEvent* e) override;

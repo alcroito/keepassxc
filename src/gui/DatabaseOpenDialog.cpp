@@ -22,7 +22,10 @@
 #include "DatabaseWidget.h"
 #include "GuiTools.h"
 
+#include <QApplication>
+#include <QDateTime>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLayout>
 #include <QShortcut>
 
@@ -81,12 +84,20 @@ void DatabaseOpenDialog::showEvent(QShowEvent* event)
 
     GuiTools::centerWidgetOnActiveScreen(this);
 
+    qWarning("KPXCDBG %s showEvent active=%d spaceSwitchExpected=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), isActiveWindow(), m_spaceSwitchExpected); // KPXCDBG
     // The Touch ID prompt loses focus if it appears during the Space switch animation
     QTimer::singleShot(m_spaceSwitchExpected ? 300 : 100, this, [this] {
+        qWarning("KPXCDBG %s quickUnlock timer visible=%d active=%d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), isVisible(), isActiveWindow()); // KPXCDBG
         if (m_view->isOnQuickUnlockScreen() && !m_view->unlockingDatabase()) {
             m_view->triggerQuickUnlock();
         }
     });
+}
+
+void DatabaseOpenDialog::changeEvent(QEvent* event) // KPXCDBG
+{
+    QDialog::changeEvent(event);
+    if (event->type() == QEvent::ActivationChange) qWarning("KPXCDBG %s ActivationChange active=%d appState=%d activeWindow=%s", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), isActiveWindow(), int(QGuiApplication::applicationState()), QApplication::activeWindow() ? qPrintable(QApplication::activeWindow()->windowTitle()) : "null"); // KPXCDBG
 }
 
 void DatabaseOpenDialog::selectTabOffset(int offset)
@@ -169,6 +180,7 @@ void DatabaseOpenDialog::setIntent(DatabaseOpenDialog::Intent intent)
 
 void DatabaseOpenDialog::setSpaceSwitchExpected(bool expected)
 {
+    qWarning("KPXCDBG %s setSpaceSwitchExpected %d", qPrintable(QDateTime::currentDateTime().toString("hh:mm:ss.zzz")), expected); // KPXCDBG
     m_spaceSwitchExpected = expected;
 }
 

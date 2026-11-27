@@ -56,6 +56,7 @@
     NSDictionary* userInfo = notification.userInfo;
     NSRunningApplication* app = [userInfo objectForKey:NSWorkspaceApplicationKey];
 
+    NSLog(@"KPXCDBG didDeactivate %@ pid=%d own=%d policy=%ld", app.localizedName, app.processIdentifier, app.processIdentifier == [self ownProcessId], (long)app.activationPolicy); // KPXCDBG
     // Skip background agents such as the Touch ID prompt (coreautha), which have no window to return to
     if (app.processIdentifier != [self ownProcessId] && app.activationPolicy == NSApplicationActivationPolicyRegular) {
         self.lastActiveApplication = app;
@@ -111,7 +112,12 @@
 - (bool) activateProcess:(pid_t) pid
 {
     NSRunningApplication* app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
-    return [app activateWithOptions:NSApplicationActivateIgnoringOtherApps];
+    bool ok = [app activateWithOptions:NSApplicationActivateIgnoringOtherApps]; // KPXCDBG
+    NSLog(@"KPXCDBG activateProcess pid=%d app=%@ result=%d frontmostNow=%@", pid, app.localizedName, ok, [NSWorkspace sharedWorkspace].frontmostApplication.localizedName); // KPXCDBG
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ // KPXCDBG
+        NSLog(@"KPXCDBG activateProcess +500ms frontmost=%@", [NSWorkspace sharedWorkspace].frontmostApplication.localizedName);
+    });
+    return ok;
 }
 
 //
