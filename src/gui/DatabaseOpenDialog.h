@@ -49,6 +49,7 @@ public:
     void addDatabaseTab(DatabaseWidget* dbWidget);
     void setActiveDatabaseTab(DatabaseWidget* dbWidget);
     void setIntent(Intent intent);
+    void setSpaceSwitchExpected(bool expected);
     Intent intent() const;
     QSharedPointer<Database> database() const;
     void clearForms();
@@ -75,6 +76,7 @@ private:
     QList<QPointer<DatabaseWidget>> m_tabDbWidgets;
     QPointer<DatabaseWidget> m_currentDbWidget;
     Intent m_intent = Intent::None;
+    bool m_spaceSwitchExpected = false;
 };
 
 #endif // KEEPASSX_UNLOCKDATABASEDIALOG_H

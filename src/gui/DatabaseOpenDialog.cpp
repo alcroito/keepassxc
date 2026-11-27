@@ -81,7 +81,8 @@ void DatabaseOpenDialog::showEvent(QShowEvent* event)
 
     GuiTools::centerWidgetOnActiveScreen(this);
 
-    QTimer::singleShot(100, this, [this] {
+    // The Touch ID prompt loses focus if it appears during the Space switch animation
+    QTimer::singleShot(m_spaceSwitchExpected ? 300 : 100, this, [this] {
         if (m_view->isOnQuickUnlockScreen() && !m_view->unlockingDatabase()) {
             m_view->triggerQuickUnlock();
         }
@@ -166,6 +167,11 @@ void DatabaseOpenDialog::setIntent(DatabaseOpenDialog::Intent intent)
     m_intent = intent;
 }
 
+void DatabaseOpenDialog::setSpaceSwitchExpected(bool expected)
+{
+    m_spaceSwitchExpected = expected;
+}
+
 DatabaseOpenDialog::Intent DatabaseOpenDialog::intent() const
 {
     return m_intent;
@@ -176,6 +182,7 @@ void DatabaseOpenDialog::clearForms()
     m_view->clearForms();
     m_db.reset();
     m_intent = Intent::None;
+    m_spaceSwitchExpected = false;
     if (m_currentDbWidget) {
         disconnect(this, &DatabaseOpenDialog::dialogFinished, m_currentDbWidget, nullptr);
     }

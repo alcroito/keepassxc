@@ -52,6 +52,7 @@ public:
     bool enableAccessibility();
     bool enableScreenRecording();
     void toggleForegroundApp(bool foreground);
+    bool hasWindowsOnlyOnOtherSpaces();
 
     void registerNativeEventFilter() override;
 
