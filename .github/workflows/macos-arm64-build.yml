@@ -1,0 +1,43 @@
+name: macOS arm64 build
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install asciidoctor botan minizip ninja qrencode qt
+
+      - name: Configure
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
+            -DWITH_TESTS=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # cpack runs macdeployqt, which bundles Qt and the Homebrew libraries into the app
+      - name: Package
+        working-directory: build
+        run: cpack -G DragNDrop
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeePassXC-macos-arm64
+          path: build/KeePassXC-*.dmg
+          if-no-files-found: error
