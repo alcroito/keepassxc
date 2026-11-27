@@ -78,6 +78,11 @@ bool MacUtils::raiseOwnWindow()
     return m_appkit->activateProcess(m_appkit->ownProcessId());
 }
 
+bool MacUtils::hasWindowsOnlyOnOtherSpaces()
+{
+    return m_appkit->hasWindowsOnlyOnOtherSpaces();
+}
+
 bool MacUtils::raiseLastActiveWindow()
 {
     return m_appkit->activateProcess(m_appkit->lastActiveProcessId());

@@ -160,6 +160,25 @@
 }
 
 //
+// True if we have visible windows, but none of them on the current Space,
+// i.e. activating the app will switch Spaces
+//
+- (bool) hasWindowsOnlyOnOtherSpaces
+{
+    bool hasVisibleWindows = false;
+    for (NSWindow* window in [NSApp windows]) {
+        if (!window.isVisible) {
+            continue;
+        }
+        if (window.isOnActiveSpace) {
+            return false;
+        }
+        hasVisibleWindows = true;
+    }
+    return hasVisibleWindows;
+}
+
+//
 // Notification for user switch
 //
 - (void) userSwitchHandler:(NSNotification*) notification
@@ -293,6 +312,11 @@ pid_t AppKit::ownProcessId()
 bool AppKit::activateProcess(pid_t pid)
 {
     return [static_cast<id>(self) activateProcess:pid];
+}
+
+bool AppKit::hasWindowsOnlyOnOtherSpaces()
+{
+    return [static_cast<id>(self) hasWindowsOnlyOnOtherSpaces];
 }
 
 bool AppKit::hideProcess(pid_t pid)
